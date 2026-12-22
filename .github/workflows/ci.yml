@@ -52,9 +52,29 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      - name: Pack the checked-in loader before the debug build regenerates it
+        run: pnpm --dir package pack --pack-destination "$RUNNER_TEMP/bun-app"
+
       - name: Build native module (debug)
         working-directory: package
         run: pnpm build:debug
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - name: Compile the packed addon and run without node_modules
+        run: |
+          app="$RUNNER_TEMP/bun-app"
+          cp .github/tests/bun-aot.mjs "$app/"
+          cd "$app"
+          echo '{"private":true}' > package.json
+          pnpm add --ignore-scripts ./lingua-rs-*.tgz
+          cp "$GITHUB_WORKSPACE"/package/lingua_rs.*.node node_modules/lingua-rs/
+          node bun-aot.mjs
+          bun check --aot --all bun-aot.mjs
+          bun build --compile --aot --explain bun-aot.mjs --outfile detector
+          mv node_modules installed-dependencies
+          ./detector
 
       - name: TypeScript type check
         working-directory: package
