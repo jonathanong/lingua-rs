@@ -12,6 +12,16 @@ Language detection for Node.js — wraps the [`lingua`](https://crates.io/crates
 npm install lingua-rs
 ```
 
+### Bun standalone executables
+
+After adding the package, run `LINGUA_RS_STRICT_INSTALL=1 bun pm trust lingua-rs`
+if Bun blocked its postinstall script. This adds `lingua-rs` to
+`trustedDependencies` and runs the download and checksum verification.
+Keep Node.js available for the install script. Build on the target platform
+with `bun build --compile --aot ./app.ts --outfile app` once the addon is
+installed. Bun 1.5.0 embeds the native binary, so the executable can run
+without `node_modules`.
+
 ### Native binary download
 
 On supported platforms, the install script downloads the matching native binary from the GitHub
